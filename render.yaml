@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: open-schedule
+    runtime: docker
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false
