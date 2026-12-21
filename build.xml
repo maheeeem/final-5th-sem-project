@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project name="Open Schedule" default="run" basedir=".">
+  <description>Run the Open Schedule web project with Node.js.</description>
+  <condition property="npm.command" value="npm.cmd" else="npm">
+    <os family="windows"/>
+  </condition>
+  <target name="install">
+    <exec executable="${npm.command}" failonerror="true">
+      <arg value="ci"/>
+    </exec>
+  </target>
+  <target name="build">
+    <exec executable="${npm.command}" failonerror="true">
+      <arg value="run"/>
+      <arg value="build"/>
+    </exec>
+  </target>
+  <target name="run">
+    <exec executable="${npm.command}" failonerror="true">
+      <arg value="run"/>
+      <arg value="dev"/>
+    </exec>
+  </target>
+</project>
