@@ -25,7 +25,9 @@ export function faqGateway() {
             res.end(JSON.stringify({ error: 'Enter a question under 300 characters.' }));
             return;
           }
-          const answer = await askFaqServer(question.trim());
+          const address = server.address();
+          if (!address) throw new Error('FAQ server is starting.');
+          const answer = await askFaqServer(question.trim(), address.port);
           res.end(JSON.stringify({ answer }));
         } catch {
           res.statusCode = 503;
