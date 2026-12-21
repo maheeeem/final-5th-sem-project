@@ -20,14 +20,14 @@ export function startFaqServer() {
       socket.end(answerQuestion(question) + '\n');
     });
   });
-  server.listen(5000, '127.0.0.1');
+  server.listen(0, '127.0.0.1');
   return server;
 }
 
 // TCP client sends one line and reads the server's answer.
-export function askFaqServer(question) {
+export function askFaqServer(question, port) {
   return new Promise((resolve, reject) => {
-    const socket = net.createConnection(5000, '127.0.0.1');
+    const socket = net.createConnection(port, '127.0.0.1');
     let response = '';
     socket.setEncoding('utf8');
     socket.setTimeout(5000, () => socket.destroy(new Error('FAQ server timed out.')));
