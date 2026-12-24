@@ -13,6 +13,7 @@ import { rankTasks } from '../logic/priorityCalculator.js';
 import { checkStudySessionConflict } from '../logic/conflictChecker.js';
 import { formatDateTime, formatTimeString, getWeekdayName } from '../utils/dateTime.js';
 import { escapeHtml, formatHours } from '../utils/helpers.js';
+import { getWeeklyStudySummary } from '../logic/weeklySummary.js';
 
 export async function renderWeeklyReview(container) {
   container.innerHTML = `
@@ -45,21 +46,11 @@ export async function renderWeeklyReview(container) {
     new Date(t.completed_at).getTime() >= sevenDaysAgo
   );
 
-  // 4. Study sessions breakdown
-  const plannedSessions = sessions.filter(s => s.status === 'planned');
-  const completedSessions = sessions.filter(s => s.status === 'completed');
-
-  // Sum planned study session hours
-  const plannedStudyHours = plannedSessions.reduce((acc, s) => {
-    const diff = (new Date(s.end_at).getTime() - new Date(s.start_at).getTime()) / (1000 * 60 * 60);
-    return acc + Math.max(0, diff);
-  }, 0);
-
-  // Sum completed study session hours
-  const completedStudyHours = completedSessions.reduce((acc, s) => {
-    const diff = (new Date(s.end_at).getTime() - new Date(s.start_at).getTime()) / (1000 * 60 * 60);
-    return acc + Math.max(0, diff);
-  }, 0);
+  // Show upcoming plans and completed sessions from the past seven days.
+  const windowEndDate = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+  const {
+    plannedSessions, completedSessions, plannedStudyHours, completedStudyHours
+  } = getWeeklyStudySummary(sessions, now);
 
   // 5. Timetable audit & conflict detection
   const detectedConflicts = [];
@@ -75,8 +66,6 @@ export async function renderWeeklyReview(container) {
 
   // Active recurring classes
   const activeClasses = classes.filter(c => c.is_active !== false);
-
-  const windowEndDate = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
 
   container.innerHTML = `
     <!-- Page Header -->
@@ -162,7 +151,7 @@ export async function renderWeeklyReview(container) {
     `}
 
     <!-- 2-Column Grid: Left (Ranked Priorities), Right (Sessions & Timetable Commitments) -->
-    <div style="display: grid; grid-template-columns: 3fr 2fr; gap: 1.5rem;">
+    <div class="weekly-review-grid">
       <!-- Left Column: Academic Priority Rankings -->
       <div class="card">
         <div class="card-header">
@@ -224,21 +213,21 @@ export async function renderWeeklyReview(container) {
         <div class="card">
           <div class="card-header">
             <h3 class="card-title">Study Sessions Summary</h3>
-            <span class="badge-tag">${sessions.length} total</span>
+            <span class="badge-tag">7-day summary</span>
           </div>
 
           <div style="display: flex; flex-direction: column; gap: 0.75rem;">
-            <div style="display: flex; justify-content: space-between; padding: 0.65rem 0.8rem; background-color: #F8FAFA; border-radius: var(--radius-sm);">
-              <span style="font-size: 0.88rem; color: var(--text-secondary);">Planned Study Blocks:</span>
+            <div style="display: flex; justify-content: space-between; padding: 0.65rem 0.8rem; background-color: var(--bg-subtle); border-radius: var(--radius-sm);">
+              <span style="font-size: 0.88rem; color: var(--text-secondary);">Planned Next 7 Days:</span>
               <strong style="color: var(--accent-primary);">${plannedSessions.length} session(s) (${Math.round(plannedStudyHours * 10) / 10}h)</strong>
             </div>
 
             <div style="display: flex; justify-content: space-between; padding: 0.65rem 0.8rem; background-color: var(--surface-green); border-radius: var(--radius-sm);">
-              <span style="font-size: 0.88rem; color: var(--text-secondary);">Completed Study Blocks:</span>
+              <span style="font-size: 0.88rem; color: var(--text-secondary);">Completed Past 7 Days:</span>
               <strong style="color: var(--success-color);">${completedSessions.length} session(s) (${Math.round(completedStudyHours * 10) / 10}h)</strong>
             </div>
 
-            <div style="display: flex; justify-content: space-between; padding: 0.65rem 0.8rem; background-color: #F8FAFA; border-radius: var(--radius-sm);">
+            <div style="display: flex; justify-content: space-between; padding: 0.65rem 0.8rem; background-color: var(--bg-subtle); border-radius: var(--radius-sm);">
               <span style="font-size: 0.88rem; color: var(--text-secondary);">Completed Academic Tasks (7d):</span>
               <strong style="color: var(--text-primary);">${recentlyCompletedTasks.length} task(s)</strong>
             </div>
