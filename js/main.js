@@ -113,12 +113,6 @@ class App {
   }
 
   navigate(page) {
-    // Midterm scope: keep final-term modules visible in the sidebar, but do not route into them yet.
-    if (['timetable', 'weeklyReview'].includes(page)) {
-      this.currentPage = 'dashboard';
-      this.renderAuthenticatedShell();
-      return;
-    }
     this.currentPage = page;
 
     if (page === 'login') {
@@ -195,15 +189,15 @@ class App {
               <span>Profile & Settings</span>
             </a>
 
-            <div class="nav-item nav-item-locked" aria-disabled="true" title="Coming soon">
+            <a class="nav-item ${this.currentPage === 'timetable' ? 'active' : ''}" data-nav="timetable">
               <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-              <span>Class Timetable</span><small>SOON</small>
-            </div>
+              <span>Class Timetable</span>
+            </a>
 
-            <div class="nav-item nav-item-locked" aria-disabled="true" title="Coming soon">
+            <a class="nav-item ${this.currentPage === 'weeklyReview' ? 'active' : ''}" data-nav="weeklyReview">
               <svg viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
-              <span>Weekly Review</span><small>SOON</small>
-            </div>
+              <span>Weekly Review</span>
+            </a>
 
           </nav>
 
