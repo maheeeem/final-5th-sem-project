@@ -93,31 +93,23 @@ export function checkStudySessionConflict(
   }
 
   const candidateStartDate = new Date(candidate.start_at);
-  const candIsoWeekday = getIsoWeekday(candidateStartDate);
-
-  // Extract start and end times in HH:MM:SS format for class comparison
-  const candStartHours = String(candidateStartDate.getHours()).padStart(2, '0');
-  const candStartMins = String(candidateStartDate.getMinutes()).padStart(2, '0');
-  const candStartTimeStr = `${candStartHours}:${candStartMins}:00`;
-
-  const candidateEndDate = new Date(candidate.end_at);
-  const candEndHours = String(candidateEndDate.getHours()).padStart(2, '0');
-  const candEndMins = String(candidateEndDate.getMinutes()).padStart(2, '0');
-  const candEndTimeStr = `${candEndHours}:${candEndMins}:00`;
-
-  // 1. Check against active recurring classes on this weekday
-  // Note: Only check class time if study session is on the same day
-  const isSameDay = candidateStartDate.toDateString() === candidateEndDate.toDateString();
-
-  if (isSameDay) {
+  // Check every local calendar day touched by the study session.
+  const day = new Date(candidateStartDate);
+  day.setHours(0, 0, 0, 0);
+  while (day.getTime() < candEnd) {
     for (const cls of existingClasses) {
       if (cls.is_active === false) continue;
-      if (Number(cls.weekday) !== candIsoWeekday) continue;
+      if (Number(cls.weekday) !== getIsoWeekday(day)) continue;
 
-      // Check time overlap on that weekday
-      if (intervalsOverlap(candStartTimeStr, candEndTimeStr, cls.start_time, cls.end_time)) {
+      const classStart = new Date(day);
+      const classEnd = new Date(day);
+      const [startHour, startMinute, startSecond = 0] = cls.start_time.split(':').map(Number);
+      const [endHour, endMinute, endSecond = 0] = cls.end_time.split(':').map(Number);
+      classStart.setHours(startHour, startMinute, startSecond, 0);
+      classEnd.setHours(endHour, endMinute, endSecond, 0);
+      if (intervalsOverlap(candStart, candEnd, classStart.getTime(), classEnd.getTime())) {
         const subjectName = cls.subject?.subject_name || cls.subject_name || 'Class';
-        const msg = `Scheduling conflict: Proposed study session overlaps with recurring class "${subjectName}" on ${candidateStartDate.toLocaleDateString('en-US', { weekday: 'long' })} (${formatTimeString(cls.start_time)} – ${formatTimeString(cls.end_time)}).`;
+        const msg = `Scheduling conflict: Proposed study session overlaps with recurring class "${subjectName}" on ${day.toLocaleDateString('en-US', { weekday: 'long' })} (${formatTimeString(cls.start_time)} – ${formatTimeString(cls.end_time)}).`;
         return {
           hasConflict: true,
           conflictType: 'class',
@@ -126,6 +118,7 @@ export function checkStudySessionConflict(
         };
       }
     }
+    day.setDate(day.getDate() + 1);
   }
 
   // 2. Check against other active planned study sessions
@@ -135,8 +128,8 @@ export function checkStudySessionConflict(
       continue;
     }
 
-    // Cancelled sessions are ignored
-    if (session.status === 'cancelled') {
+    // Only planned sessions reserve future time.
+    if (session.status !== 'planned') {
       continue;
     }
 
