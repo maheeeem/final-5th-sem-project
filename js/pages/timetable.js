@@ -210,11 +210,11 @@ export async function renderTimetable(container, onRefreshNeeded) {
 
         try {
           await timetableService.deleteClassSession(id);
-          showAlert('Class session deleted.', 'success');
           const updated = await timetableService.getClassSessions();
           classes.length = 0;
           classes.push(...updated);
           renderView();
+          showAlert('Class session deleted.', 'success');
           if (onRefreshNeeded) onRefreshNeeded();
         } catch (err) {
           showAlert(err.message || 'Failed to delete class session.');
@@ -225,6 +225,10 @@ export async function renderTimetable(container, onRefreshNeeded) {
 
   // Modal for Add / Edit Class Session with Overlap Detection
   function openClassModal(classToEdit = null) {
+    if (subjects.length === 0) {
+      showAlert('Add a subject in Subjects before adding a class session.');
+      return;
+    }
     const isEdit = Boolean(classToEdit);
     const modalOverlay = document.createElement('div');
     modalOverlay.className = 'modal-overlay';
